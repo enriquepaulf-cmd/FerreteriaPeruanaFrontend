@@ -1,0 +1,160 @@
+<div class="container-fluid px-4 py-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-3 bg-primary bg-opacity-10 p-3">
+        <i class="bi bi-archive fs-3 text-primary"></i>
+      </div>
+      <div>
+        <h4 class="mb-0 fw-bold">Gestión de Almacenes</h4>
+        <small class="text-muted">Depósitos físicos donde se organiza el inventario</small>
+      </div>
+    </div>
+    <button class="btn btn-primary px-4" (click)="abrirModal()">
+      <i class="bi bi-plus-circle me-2"></i>Nuevo Almacén
+    </button>
+  </div>
+
+  <div *ngIf="errorMsg" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ errorMsg }}
+    <button type="button" class="btn-close" (click)="errorMsg=''"></button>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+      <div class="row align-items-center g-2">
+        <div class="col-md-6">
+          <div class="input-group">
+            <span class="input-group-text bg-white">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control border-start-0"
+              placeholder="Buscar por nombre o tipo…"
+              [value]="busqueda"
+              (input)="filtrar($any($event.target).value)">
+            <button *ngIf="busqueda" class="btn btn-outline-secondary" (click)="filtrar('')">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        </div>
+        <div class="col-md-6 text-md-end">
+          <span class="badge bg-primary bg-opacity-10 text-primary fs-6 px-3 py-2">
+            <i class="bi bi-list-ul me-1"></i>
+            {{ almacenesFiltrados.length }} almacén(es)
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="cargando" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status" style="width:3rem;height:3rem;">
+      <span class="visually-hidden">Cargando…</span>
+    </div>
+    <p class="text-muted mt-3">Consultando base de datos…</p>
+  </div>
+
+  <div *ngIf="!cargando && almacenesFiltrados.length === 0 && !errorMsg"
+       class="text-center py-5 text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-3 opacity-25"></i>
+    <p class="fs-5">No se encontraron almacenes.</p>
+    <button class="btn btn-outline-primary" (click)="abrirModal()">
+      <i class="bi bi-plus me-1"></i>Registrar el primero
+    </button>
+  </div>
+
+  <div *ngIf="!cargando && almacenesFiltrados.length > 0"
+       class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">#</th>
+            <th>Nombre</th>
+            <th>Tipo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of almacenesFiltrados; let i = index; trackBy: trackById">
+            <td class="ps-4 text-muted small">{{ i + 1 }}</td>
+            <td class="fw-semibold">{{ a.nombre }}</td>
+            <td>
+              <span class="badge bg-info bg-opacity-15 text-info">{{ a.tipo }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal fade" [class.show]="mostrarModal" [style.display]="mostrarModal ? 'block' : 'none'"
+     tabindex="-1" role="dialog" aria-labelledby="modalTitleAlmacen" aria-modal="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalTitleAlmacen">
+          <i class="bi bi-plus-circle me-2"></i>Registrar Nuevo Almacén
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="cerrarModal()"></button>
+      </div>
+
+      <div class="modal-body p-4">
+
+        <div *ngIf="exitoMsg" class="alert alert-success">
+          {{ exitoMsg }}
+        </div>
+
+        <form [formGroup]="almacenForm" (ngSubmit)="onSubmit()" novalidate>
+
+          <div class="mb-3">
+            <label for="nombre" class="form-label fw-semibold">
+              Nombre del Almacén <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="nombre" class="form-control"
+              formControlName="nombre" placeholder="Ej: Almacén Central" maxlength="120"
+              [ngClass]="{
+                'is-valid':   almacenForm.get('nombre')?.valid   && almacenForm.get('nombre')?.touched,
+                'is-invalid': almacenForm.get('nombre')?.invalid && almacenForm.get('nombre')?.touched
+              }">
+            <div class="invalid-feedback">El nombre es obligatorio.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="tipo" class="form-label fw-semibold">
+              Tipo <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="tipo" class="form-control" list="tiposAlmacen"
+              formControlName="tipo" placeholder="Ej: Sanitarios" maxlength="60"
+              [ngClass]="{
+                'is-valid':   almacenForm.get('tipo')?.valid   && almacenForm.get('tipo')?.touched,
+                'is-invalid': almacenForm.get('tipo')?.invalid && almacenForm.get('tipo')?.touched
+              }">
+            <datalist id="tiposAlmacen">
+              <option *ngFor="let t of tiposSugeridos" [value]="t"></option>
+            </datalist>
+            <small class="text-muted">Puedes elegir un tipo sugerido o escribir uno nuevo.</small>
+            <div class="invalid-feedback">El tipo es obligatorio.</div>
+          </div>
+
+          <div class="d-flex gap-2 justify-content-end border-top pt-3 mt-2">
+            <button type="button" class="btn btn-outline-secondary" (click)="cerrarModal()">
+              <i class="bi bi-x-circle me-1"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary px-4" [disabled]="almacenForm.invalid">
+              <i class="bi bi-floppy-fill me-1"></i> Guardar Almacén
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div *ngIf="mostrarModal" class="modal-backdrop fade show" (click)="cerrarModal()"></div>
